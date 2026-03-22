@@ -586,7 +586,7 @@
             </div>
             <p>Откроется Happ, и подписка добавится автоматически.</p>
           </div>
-          <div class="hint" id="subscriptionHint">Если подписка не добавилась автоматически, воспользуйтесь <a class="inline-link" href="#manualInstall">инструкцией по ручной установке</a>.</div>
+          <div class="hint" id="subscriptionHint">Если подписка не добавилась автоматически, воспользуйтесь <a class="inline-link" href="#manualInstall">инструкцией по ручной настройке</a>.</div>
         </article>
 
         <article class="card">
@@ -608,7 +608,7 @@
               Это правила маршрутизации: российские сайты будут открываться напрямую, без VPN, а остальной трафик пойдёт через VPN.
             </p>
           </div>
-          <div class="hint" id="routingHint">Если настройка маршрутизации не применилась автоматически, воспользуйтесь <a class="inline-link" href="#manualInstall">инструкцией по ручной установке</a>.</div>
+          <div class="hint" id="routingHint">Если настройка маршрутизации не применилась автоматически, воспользуйтесь <a class="inline-link" href="#manualInstall">инструкцией по ручной настройке</a>.</div>
         </article>
 
         <article class="card">
@@ -632,7 +632,7 @@
       </section>
 
       <section class="details warning" id="manualInstall">
-        <h3>Ручная установка</h3>
+        <h3>Ручная настройка</h3>
         <div class="manual-step">
           <h4>1. Установите Happ</h4>
           <p>Скачайте приложение для своей платформы. Полный список поддерживаемых платформ доступен <a class="inline-link" href="https://www.happ.su/main/ru">здесь</a>.</p>
@@ -809,7 +809,7 @@
       subscriptionCodebox.classList.remove('error');
       subscriptionCopyButton.disabled = false;
     } else {
-      subscriptionText.textContent = 'Ссылка подписки не передана';
+      subscriptionText.textContent = 'Ссылка на подписку не передана';
       subscriptionCodebox.classList.add('error');
       subscriptionCopyButton.disabled = true;
     }
@@ -820,9 +820,9 @@
     }
 
     if (!sub && !routing) {
-      setStatus('В ссылке нет параметра sub. Маршрутизация уже встроена в страницу, но без подписки подключение не завершить.', 'error');
+      setStatus('В ссылке отсутствует параметр sub. Маршрутизация уже встроена в страницу, но без подписки подключение не завершить.', 'error');
     } else if (!sub) {
-      setStatus('Подписка не передана. Можно настроить маршрутизацию, но для полного подключения нужна ссылка подписки.', 'error');
+      setStatus('Ссылка на подписку не передана. Можно настроить маршрутизацию, но для полного подключения нужна ссылка на подписку.', 'error');
     } else {
       status.textContent = '';
       status.className = 'status';
