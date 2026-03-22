@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Подключение VPN</title>
+  <meta name="description" content="Простая страница подключения VPN через Happ" />
+  <style>
+    :root {
+      --bg: #eef3f6;
+      --card: rgba(255, 255, 255, 0.8);
+      --card-border: rgba(15, 23, 42, 0.08);
+      --text: #102033;
+      --muted: #66758b;
+      --primary: #1e63ff;
+      --primary-hover: #1553e6;
+      --secondary: #0f172a;
+      --success: #14815c;
+      --warning-bg: #fff6e8;
+      --warning-border: rgba(245, 158, 11, 0.2);
+      --shadow: 0 24px 80px rgba(18, 35, 66, 0.10);
+      --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.06);
+      --radius: 28px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "SF Pro Display", "Segoe UI Variable", Inter, "Helvetica Neue", sans-serif;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(30, 99, 255, 0.14), transparent 26%),
+        radial-gradient(circle at 100% 10%, rgba(16, 185, 129, 0.10), transparent 24%),
+        linear-gradient(180deg, #f8fbfd 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+
+    a { color: inherit; }
+    button { font: inherit; }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1120px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at top right, rgba(30, 99, 255, 0.08), transparent 28%),
+        radial-gradient(circle at bottom left, rgba(20, 129, 92, 0.07), transparent 22%);
+      pointer-events: none;
+    }
+
+    .hero {
+      padding: 48px 28px 22px;
+      text-align: center;
+      position: relative;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(30, 99, 255, 0.10);
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-soft);
+    }
+
+    h1 {
+      margin: 18px 0 14px;
+      font-size: clamp(36px, 5vw, 62px);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 0 auto;
+      font-size: 18px;
+      line-height: 1.68;
+      color: var(--muted);
+    }
+
+    .platform-strip {
+      margin: 28px auto 0;
+      max-width: 860px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .platform-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 42px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(28, 39, 74, 0.08);
+      color: var(--secondary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+    }
+
+    .platform-pill img {
+      width: 14px;
+      height: 14px;
+      display: block;
+      filter: brightness(0) saturate(100%) invert(9%) sepia(12%) saturate(1574%) hue-rotate(182deg) brightness(96%) contrast(96%);
+    }
+
+    .platform-pill:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(30, 99, 255, 0.18);
+    }
+
+    .platform-pill.recommended {
+      background: rgba(30, 99, 255, 0.10);
+      color: var(--primary);
+      border-color: rgba(30, 99, 255, 0.18);
+    }
+
+    .platform-pill:focus-visible {
+      outline: 2px solid rgba(30, 99, 255, 0.45);
+      outline-offset: 2px;
+    }
+
+    .status {
+      margin: 28px auto 0;
+      max-width: 760px;
+      display: none;
+      padding: 15px 18px;
+      border-radius: 20px;
+      text-align: left;
+      font-size: 15px;
+      line-height: 1.5;
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .status.error {
+      display: block;
+      background: rgba(220, 38, 38, 0.08);
+      color: #991b1b;
+      border-color: rgba(220, 38, 38, 0.12);
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      padding: 0 24px 24px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.74));
+      border: 1px solid rgba(28, 39, 74, 0.06);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, rgba(30, 99, 255, 0.14), rgba(255, 255, 255, 0.9));
+      border: 1px solid rgba(30, 99, 255, 0.08);
+      margin-bottom: 20px;
+    }
+
+    .icon svg {
+      width: 30px;
+      height: 30px;
+      stroke: var(--secondary);
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .step {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 29px;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.62;
+    }
+
+    .card-copy {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 0 0 18px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 54px;
+      width: 100%;
+      padding: 14px 16px;
+      border: 0;
+      border-radius: 18px;
+      background: var(--primary);
+      color: white;
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 14px 28px rgba(30, 99, 255, 0.16);
+    }
+
+    .button:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 18px 34px rgba(30, 99, 255, 0.20);
+    }
+    .button.ghost {
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--secondary);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: none;
+    }
+    .button.ghost:hover { background: white; }
+    .button.success {
+      background: var(--success);
+      box-shadow: 0 14px 28px rgba(20, 129, 92, 0.18);
+    }
+    .button.success:hover { background: #0d8e62; }
+
+    .button[aria-disabled="true"] {
+      pointer-events: none;
+      opacity: 0.45;
+    }
+
+    .hint {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    .inline-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .details {
+      margin: 0 24px 24px;
+      background: rgba(255, 255, 255, 0.64);
+      border: 1px solid rgba(28, 39, 74, 0.06);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .details.warning {
+      background: linear-gradient(180deg, rgba(255, 248, 237, 0.92), rgba(255, 255, 255, 0.82));
+      border-color: var(--warning-border);
+    }
+
+    .details h3 {
+      margin: 0 0 12px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .manual-step {
+      margin-top: 20px;
+    }
+
+    .manual-step h4 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .manual-step p {
+      margin: 0 0 12px;
+    }
+
+    .details p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .codebox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(28, 39, 74, 0.08);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    .codebox.error {
+      border-color: rgba(220, 38, 38, 0.24);
+      background: rgba(220, 38, 38, 0.04);
+    }
+
+    code {
+      display: block;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      color: #0f172a;
+    }
+
+    .copy {
+      flex-shrink: 0;
+      border: 0;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--primary);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .store-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 14px;
+      min-height: 62px;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--secondary);
+      text-decoration: none;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .store-badge:hover {
+      transform: translateY(-1px);
+      border-color: rgba(30, 99, 255, 0.16);
+      box-shadow: 0 18px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    .store-badge-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .store-badge-copy strong {
+      font-size: 16px;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .downloads {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 72px));
+      justify-content: start;
+      gap: 12px;
+      margin-bottom: 0;
+    }
+
+    .download-icon {
+      width: 72px;
+      min-height: 72px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 20px;
+    }
+
+    .download-icon svg,
+    .download-icon img {
+      width: 24px;
+      height: 24px;
+      display: block;
+      filter: brightness(0) saturate(100%) invert(9%) sepia(12%) saturate(1574%) hue-rotate(182deg) brightness(96%) contrast(96%);
+    }
+
+    .manual-copy-block {
+      margin-top: 18px;
+    }
+
+    .footer {
+      padding: 0 24px 28px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .footer a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 680px) {
+      .page { padding: 0; }
+      .shell {
+        border-radius: 0;
+        min-height: 100vh;
+        border-left: 0;
+        border-right: 0;
+      }
+      .hero {
+        padding: 28px 18px 18px;
+      }
+      .hero p { font-size: 16px; }
+      .platform-strip {
+        grid-template-columns: 1fr;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        padding: 18px;
+      }
+      .store-badge {
+        min-height: 58px;
+      }
+      .card h2 { font-size: 24px; }
+      .details, .footer { margin-left: 18px; margin-right: 18px; padding-left: 18px; padding-right: 18px; }
+      .footer { margin: 0; padding: 0 18px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <main class="shell">
+      <section class="hero">
+        <div class="badge">Happ • VPN • 4 простых шага</div>
+        <h1>Подключение VPN</h1>
+        <p>
+          Подключение выполняется через VPN-клиент Happ. Помимо базового подключения будет настроена маршрутизация, чтобы российские сайты корректно работали при включённом VPN.
+        </p>
+        <div class="platform-strip" id="platformStrip" role="tablist" aria-label="Выбор платформы">
+          <button class="platform-pill" id="androidLink" type="button" data-platform="android" role="tab" aria-selected="false" aria-controls="primaryInstallButton" tabindex="-1">Android</button>
+          <button class="platform-pill" id="appleLink" type="button" data-platform="apple" role="tab" aria-selected="false" aria-controls="primaryInstallButton" tabindex="-1">Apple</button>
+          <button class="platform-pill" id="windowsLink" type="button" data-platform="windows" role="tab" aria-selected="false" aria-controls="primaryInstallButton" tabindex="-1">Windows</button>
+        </div>
+        <div id="status" class="status"></div>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"></path>
+              <path d="M7 11l5 5l5 -5"></path>
+              <path d="M12 4l0 12"></path>
+            </svg>
+          </div>
+          <div class="step">Шаг 1</div>
+          <div class="card-copy">
+            <h2>Установите Happ</h2>
+            <div class="actions">
+              <a class="button" id="primaryInstallButton" href="https://apps.apple.com/ru/app/happ-proxy-utility-plus/id6746188973" target="_blank" rel="noreferrer">Установить</a>
+            </div>
+            <p>Если Happ уже установлен, этот шаг можно пропустить.</p>
+          </div>
+          <div class="hint" id="installHint">Если этот способ установки вам не подходит, можно посмотреть другие варианты <a class="inline-link" href="https://www.happ.su/main/ru">здесь</a>.</div>
+        </article>
+
+        <article class="card">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+              <path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0"></path>
+              <path d="M15 9h.01"></path>
+            </svg>
+          </div>
+          <div class="step">Шаг 2</div>
+          <div class="card-copy">
+            <h2>Добавьте подписку</h2>
+            <div class="actions">
+              <a class="button" id="subscriptionButton" href="#" aria-disabled="true">Добавить</a>
+            </div>
+            <p>Откроется Happ, и подписка добавится автоматически.</p>
+          </div>
+          <div class="hint" id="subscriptionHint">Если подписка не добавилась автоматически, воспользуйтесь <a class="inline-link" href="#manualInstall">инструкцией по ручной установке</a>.</div>
+        </article>
+
+        <article class="card">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+              <path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"></path>
+              <path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4"></path>
+              <path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5"></path>
+            </svg>
+          </div>
+          <div class="step">Шаг 3</div>
+          <div class="card-copy">
+            <h2>Настройте маршрутизацию</h2>
+            <div class="actions">
+              <a class="button" id="routingButton" href="#" aria-disabled="true">Настроить</a>
+            </div>
+            <p>
+              Это правила маршрутизации: российские сайты будут открываться напрямую, без VPN, а остальной трафик пойдёт через VPN.
+            </p>
+          </div>
+          <div class="hint" id="routingHint">Если настройка маршрутизации не применилась автоматически, воспользуйтесь <a class="inline-link" href="#manualInstall">инструкцией по ручной установке</a>.</div>
+        </article>
+
+        <article class="card">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+              <path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06"></path>
+              <path d="M15 19l2 2l4 -4"></path>
+            </svg>
+          </div>
+          <div class="step">Шаг 4</div>
+          <div class="card-copy">
+            <h2>Включите VPN</h2>
+            <div class="actions">
+              <a class="button success" id="connectHappButton" href="happ://connect">Включить</a>
+            </div>
+            <p>Всё готово! Включите VPN и пользуйтесь интернетом как обычно.</p>
+          </div>
+          <div class="hint">Если кнопка не сработала, просто откройте Happ вручную и подключитесь.</div>
+        </article>
+      </section>
+
+      <section class="details warning" id="manualInstall">
+        <h3>Ручная установка</h3>
+        <div class="manual-step">
+          <h4>1. Установите Happ</h4>
+          <p>Скачайте приложение для своей платформы.</p>
+          <div class="downloads">
+            <a class="store-badge download-icon" href="https://play.google.com/store/apps/details?id=com.happproxy" target="_blank" rel="noreferrer" aria-label="Скачать для Android">
+              <img src="https://cdn.jsdelivr.net/npm/simple-icons/icons/android.svg" alt="">
+            </a>
+            <a class="store-badge download-icon" href="https://apps.apple.com/ru/app/happ-proxy-utility-plus/id6746188973" target="_blank" rel="noreferrer" aria-label="Скачать для Apple">
+              <img src="https://cdn.jsdelivr.net/npm/simple-icons/icons/apple.svg" alt="">
+            </a>
+            <a class="store-badge download-icon" href="https://github.com/Happ-proxy/happ-desktop/releases/latest/download/setup-Happ.x64.exe" target="_blank" rel="noreferrer" aria-label="Скачать для Windows">
+              <img src="https://cdn.jsdelivr.net/npm/simple-icons/icons/windows.svg" alt="">
+            </a>
+          </div>
+          <p>Полный список поддерживаемых платформ доступен <a class="inline-link" href="https://www.happ.su/main/ru">здесь</a>.</p>
+        </div>
+
+        <div class="manual-step">
+          <h4>2. Добавьте подключение</h4>
+          <p>Скопируйте ссылку подписки и импортируйте её в Happ вручную.</p>
+          <div id="subscriptionBox" class="manual-copy-block">
+            <div class="codebox" id="subscriptionCodebox">
+              <code id="subscriptionText"></code>
+              <button class="copy" id="subscriptionCopyButton" data-copy-target="subscriptionText">Копировать</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="manual-step">
+          <h4>3. Настройте маршрутизацию</h4>
+          <p>Скопируйте ссылку маршрутизации и импортируйте её в настройки маршрутизации Happ.</p>
+          <div id="routingBox" class="manual-copy-block">
+            <div class="codebox">
+              <code id="routingText"></code>
+              <button class="copy" data-copy-target="routingText">Копировать</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        Если что-то не получилось, свяжитесь с тем, от кого вы получили подписку.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const status = document.getElementById('status');
+    const subscriptionButton = document.getElementById('subscriptionButton');
+    const routingButton = document.getElementById('routingButton');
+    const subscriptionCodebox = document.getElementById('subscriptionCodebox');
+    const subscriptionCopyButton = document.getElementById('subscriptionCopyButton');
+    const subscriptionText = document.getElementById('subscriptionText');
+    const routingText = document.getElementById('routingText');
+    const primaryInstallButton = document.getElementById('primaryInstallButton');
+    const platformLinks = {
+      android: document.getElementById('androidLink'),
+      apple: document.getElementById('appleLink'),
+      windows: document.getElementById('windowsLink')
+    };
+
+    const sub = params.get('sub');
+    const routing = params.get('routing') || 'eyJibG9ja2lwIjpbXSwiYmxvY2tzaXRlcyI6W10sImRpcmVjdGlwIjpbImdlb2lwOnByaXZhdGUiLCJnZW9pcDpydSJdLCJkaXJlY3RzaXRlcyI6WyJnZW9zaXRlOmNhdGVnb3J5LXJ1Il0sImRuc2hvc3RzIjp7ImNsb3VkZmxhcmUtZG5zLmNvbSI6IjEuMS4xLjEiLCJkbnMuZ29vZ2xlIjoiOC44LjguOCJ9LCJkb21haW5zdHJhdGVneSI6IklQSWZOb25NYXRjaCIsImRvbWVzdGljZG5zZG9tYWluIjoiaHR0cHM6Ly9kbnMuZ29vZ2xlL2Rucy1xdWVyeSIsImRvbWVzdGljZG5zaXAiOiI4LjguOC44IiwiZG9tZXN0aWNkbnN0eXBlIjoiRG9IIiwiZmFrZWRucyI6ZmFsc2UsImdlb2lwdXJsIjoiaHR0cHM6Ly9naXRodWIuY29tL0xveWFsc29sZGllci92MnJheS1ydWxlcy1kYXQvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL2dlb2lwLmRhdCIsImdlb3NpdGV1cmwiOiJodHRwczovL2dpdGh1Yi5jb20vTG95YWxzb2xkaWVyL3YycmF5LXJ1bGVzLWRhdC9yZWxlYXNlcy9sYXRlc3QvZG93bmxvYWQvZ2Vvc2l0ZS5kYXQiLCJnbG9iYWxwcm94eSI6dHJ1ZSwibmFtZSI6InJ1LWRpcmVjdCIsInByb3h5aXAiOltdLCJwcm94eXNpdGVzIjpbXSwicmVtb3RlZG5zZG9tYWluIjoiaHR0cHM6Ly9jbG91ZGZsYXJlLWRucy5jb20vZG5zLXF1ZXJ5IiwicmVtb3RlZG5zaXAiOiIxLjEuMS4xIiwicmVtb3RlZG5zdHlwZSI6IkRvSCIsInJvdXRlb3JkZXIiOiJibG9jay1kaXJlY3QtcHJveHkifQ==';
+
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isApple = /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(navigator.userAgent);
+    const isWindows = /Windows/i.test(navigator.userAgent);
+    let selectedPlatform = 'apple';
+
+    const platformConfig = {
+      android: {
+        title: 'Android',
+        href: 'https://play.google.com/store/apps/details?id=com.happproxy',
+        icon: 'https://cdn.jsdelivr.net/npm/simple-icons/icons/android.svg'
+      },
+      apple: {
+        title: 'Apple',
+        href: 'https://apps.apple.com/ru/app/happ-proxy-utility-plus/id6746188973',
+        icon: 'https://cdn.jsdelivr.net/npm/simple-icons/icons/apple.svg'
+      },
+      windows: {
+        title: 'Windows',
+        href: 'https://github.com/Happ-proxy/happ-desktop/releases/latest/download/setup-Happ.x64.exe',
+        icon: 'https://cdn.jsdelivr.net/npm/simple-icons/icons/windows.svg'
+      }
+    };
+
+    function getPlatformPillMarkup(label, icon) {
+      return `
+        <img src="${icon}" alt="">
+        <span>${label}</span>
+      `;
+    }
+
+    function setInstallButtons(platformKey) {
+      const config = platformConfig[platformKey];
+      if (!config) return;
+
+      selectedPlatform = platformKey;
+      primaryInstallButton.className = 'button';
+      primaryInstallButton.href = config.href;
+      primaryInstallButton.textContent = 'Установить';
+    }
+
+    function markRecommendedPlatform(platformKey, options = {}) {
+      const { focusSelected = false } = options;
+      Object.entries(platformLinks).forEach(([key, link]) => {
+        const selected = key === platformKey;
+        link.classList.toggle('recommended', selected);
+        link.setAttribute('aria-selected', selected ? 'true' : 'false');
+        link.tabIndex = selected ? 0 : -1;
+      });
+      if (focusSelected && platformLinks[platformKey]) {
+        platformLinks[platformKey].focus({ preventScroll: true });
+      }
+    }
+
+    function setButtonEnabled(button, href) {
+      button.setAttribute('href', href);
+      button.setAttribute('aria-disabled', 'false');
+    }
+
+    function setStatus(message, type) {
+      status.textContent = message;
+      status.className = 'status ' + type;
+    }
+
+    if (isAndroid) selectedPlatform = 'android';
+    else if (isApple) selectedPlatform = 'apple';
+    else if (isWindows) selectedPlatform = 'windows';
+
+    Object.entries(platformLinks).forEach(([platformKey, button]) => {
+      const config = platformConfig[platformKey];
+      if (!config) return;
+      button.innerHTML = getPlatformPillMarkup(config.title, config.icon);
+    });
+
+    setInstallButtons(selectedPlatform);
+    markRecommendedPlatform(selectedPlatform);
+
+    Object.entries(platformLinks).forEach(([platformKey, button]) => {
+      button.addEventListener('click', () => {
+        setInstallButtons(platformKey);
+        markRecommendedPlatform(platformKey, { focusSelected: true });
+      });
+
+      button.addEventListener('keydown', event => {
+        const orderedKeys = Object.keys(platformLinks);
+        const currentIndex = orderedKeys.indexOf(platformKey);
+        if (currentIndex === -1) return;
+
+        let nextIndex = currentIndex;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          nextIndex = (currentIndex + 1) % orderedKeys.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          nextIndex = (currentIndex - 1 + orderedKeys.length) % orderedKeys.length;
+        } else if (event.key === 'Home') {
+          nextIndex = 0;
+        } else if (event.key === 'End') {
+          nextIndex = orderedKeys.length - 1;
+        } else {
+          return;
+        }
+
+        event.preventDefault();
+        const nextPlatform = orderedKeys[nextIndex];
+        setInstallButtons(nextPlatform);
+        markRecommendedPlatform(nextPlatform, { focusSelected: true });
+      });
+    });
+
+    if (sub) {
+      setButtonEnabled(subscriptionButton, 'happ://add/' + sub);
+      subscriptionText.textContent = sub;
+      subscriptionCodebox.classList.remove('error');
+      subscriptionCopyButton.disabled = false;
+    } else {
+      subscriptionText.textContent = 'Ссылка подписки не передана';
+      subscriptionCodebox.classList.add('error');
+      subscriptionCopyButton.disabled = true;
+    }
+
+    if (routing) {
+      setButtonEnabled(routingButton, 'happ://routing/onadd/' + routing);
+      routingText.textContent = 'happ://routing/onadd/' + routing;
+    }
+
+    if (!sub && !routing) {
+      setStatus('В ссылке нет параметра sub. Маршрутизация уже встроена в страницу, но без подписки подключение не завершить.', 'error');
+    } else if (!sub) {
+      setStatus('Подписка не передана. Можно настроить маршрутизацию, но для полного подключения нужна ссылка подписки.', 'error');
+    } else {
+      status.textContent = '';
+      status.className = 'status';
+    }
+
+    document.querySelectorAll('[data-copy-target]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const targetId = button.getAttribute('data-copy-target');
+        const target = document.getElementById(targetId);
+        if (!target) return;
+
+        try {
+          await navigator.clipboard.writeText(target.textContent || '');
+          const oldText = button.textContent;
+          button.textContent = 'Скопировано';
+          setTimeout(() => button.textContent = oldText, 1600);
+        } catch {
+          const tempInput = document.createElement('textarea');
+          tempInput.value = target.textContent || '';
+          tempInput.setAttribute('readonly', '');
+          tempInput.style.position = 'absolute';
+          tempInput.style.left = '-9999px';
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          const copied = document.execCommand('copy');
+          document.body.removeChild(tempInput);
+          if (copied) {
+            const oldText = button.textContent;
+            button.textContent = 'Скопировано';
+            setTimeout(() => button.textContent = oldText, 1600);
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
