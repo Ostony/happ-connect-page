@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Подключение VPN</title>
-  <meta name="description" content="Простая страница подключения VPN через Happ" />
+  <meta name="description" content="Подключение VPN-клиента Happ и настройка маршрутизации." />
   <style>
     :root {
       --bg: #eef3f6;
@@ -251,6 +251,10 @@
       margin: 0 0 18px;
     }
 
+    .actions[hidden] {
+      display: none;
+    }
+
     .button {
       display: inline-flex;
       align-items: center;
@@ -292,6 +296,21 @@
     .button[aria-disabled="true"] {
       pointer-events: none;
       opacity: 0.45;
+    }
+
+    .button-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .button-label small {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.8;
     }
 
     .hint {
@@ -430,7 +449,7 @@
 
     .downloads {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 72px));
+      grid-template-columns: repeat(auto-fit, minmax(72px, 172px));
       justify-content: start;
       gap: 12px;
       margin-bottom: 0;
@@ -531,8 +550,20 @@
           <div class="step">Шаг 1</div>
           <div class="card-copy">
             <h2>Установите Happ</h2>
-            <div class="actions">
+            <div class="actions" id="defaultInstallActions">
               <a class="button" id="primaryInstallButton" href="https://apps.apple.com/ru/app/happ-proxy-utility-plus/id6746188973" target="_blank" rel="noreferrer">Установить</a>
+            </div>
+            <div class="actions" id="appleInstallActions" hidden>
+              <a class="button" id="appleRuInstallButton" href="https://apps.apple.com/ru/app/happ-proxy-utility-plus/id6746188973" target="_blank" rel="noreferrer">
+                <span class="button-label">
+                  <span>Российская версия</span>
+                </span>
+              </a>
+              <a class="button ghost" id="appleGlobalInstallButton" href="https://apps.apple.com/us/app/happ-proxy-utility/id6504287215" target="_blank" rel="noreferrer">
+                <span class="button-label">
+                  <span>Глобальная версия</span>
+                </span>
+              </a>
             </div>
             <p>Если Happ уже установлен, этот шаг можно пропустить.</p>
           </div>
@@ -604,24 +635,12 @@
         <h3>Ручная установка</h3>
         <div class="manual-step">
           <h4>1. Установите Happ</h4>
-          <p>Скачайте приложение для своей платформы.</p>
-          <div class="downloads">
-            <a class="store-badge download-icon" href="https://play.google.com/store/apps/details?id=com.happproxy" target="_blank" rel="noreferrer" aria-label="Скачать для Android">
-              <img src="https://cdn.jsdelivr.net/npm/simple-icons/icons/android.svg" alt="">
-            </a>
-            <a class="store-badge download-icon" href="https://apps.apple.com/ru/app/happ-proxy-utility-plus/id6746188973" target="_blank" rel="noreferrer" aria-label="Скачать для Apple">
-              <img src="https://cdn.jsdelivr.net/npm/simple-icons/icons/apple.svg" alt="">
-            </a>
-            <a class="store-badge download-icon" href="https://github.com/Happ-proxy/happ-desktop/releases/latest/download/setup-Happ.x64.exe" target="_blank" rel="noreferrer" aria-label="Скачать для Windows">
-              <img src="https://cdn.jsdelivr.net/npm/simple-icons/icons/windows.svg" alt="">
-            </a>
-          </div>
-          <p>Полный список поддерживаемых платформ доступен <a class="inline-link" href="https://www.happ.su/main/ru">здесь</a>.</p>
+          <p>Скачайте приложение для своей платформы. Полный список поддерживаемых платформ доступен <a class="inline-link" href="https://www.happ.su/main/ru">здесь</a>.</p>
         </div>
 
         <div class="manual-step">
           <h4>2. Добавьте подключение</h4>
-          <p>Скопируйте ссылку подписки и импортируйте её в Happ вручную.</p>
+          <p>Скопируйте ссылку подписки и импортируйте её в Happ.</p>
           <div id="subscriptionBox" class="manual-copy-block">
             <div class="codebox" id="subscriptionCodebox">
               <code id="subscriptionText"></code>
@@ -657,6 +676,8 @@
     const subscriptionCopyButton = document.getElementById('subscriptionCopyButton');
     const subscriptionText = document.getElementById('subscriptionText');
     const routingText = document.getElementById('routingText');
+    const defaultInstallActions = document.getElementById('defaultInstallActions');
+    const appleInstallActions = document.getElementById('appleInstallActions');
     const primaryInstallButton = document.getElementById('primaryInstallButton');
     const platformLinks = {
       android: document.getElementById('androidLink'),
@@ -702,6 +723,14 @@
       if (!config) return;
 
       selectedPlatform = platformKey;
+      if (platformKey === 'apple') {
+        defaultInstallActions.hidden = true;
+        appleInstallActions.hidden = false;
+        return;
+      }
+
+      appleInstallActions.hidden = true;
+      defaultInstallActions.hidden = false;
       primaryInstallButton.className = 'button';
       primaryInstallButton.href = config.href;
       primaryInstallButton.textContent = 'Установить';
